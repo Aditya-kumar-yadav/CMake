@@ -189,9 +189,15 @@ macro(parse_tests_from_output)
       string(REGEX REPLACE " ( *#.*)?$" "" current_test_name "${test}")
 
       set(current_test_value_param "")
-      if(line MATCHES "# *GetParam\\(\\) = (.*)$")
-        set(current_test_value_param "${CMAKE_MATCH_1}")
-      endif()
+if(line MATCHES "# *GetParam\\(\\) = (.*)$")
+  set(current_test_value_param "${CMAKE_MATCH_1}")
+  # Discard raw byte dumps like "8-byte object <01-00 ...>"
+  # introduced in gtest 1.17.0 for non-printable parameter types
+  if(current_test_value_param MATCHES
+      "^[0-9]+-byte object <[0-9a-fA-F][0-9a-fA-F](-[0-9a-fA-F][0-9a-fA-F])*>$")
+    set(current_test_value_param "")
+  endif()
+endif()
 
       write_test_to_file()
     endif()
